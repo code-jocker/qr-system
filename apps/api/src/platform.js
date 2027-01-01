@@ -9,12 +9,12 @@ platformRouter.use(roles('PLATFORM_ADMIN'));
 
 platformRouter.get('/overview',async(req,res,next)=>{
  try{
-  const [tenants,activeTenants,branches,orders,payments]=await Promise.all([
+  const [tenants,activeTenants,branches,orders,paymentsCount]=await Promise.all([
    Tenant.countDocuments(),Tenant.countDocuments({status:'ACTIVE'}),Branch.countDocuments(),
    Order.countDocuments({createdAt:{$gte:new Date(Date.now()-30*86400000)}}),
-   Payment.aggregate([{$match:{createdAt:{$gte:new Date(Date.now()-30*86400000)}}},{$group:{_id:null,total:{$sum:'$amountMinor'}}}])
+   Payment.countDocuments({createdAt:{$gte:new Date(Date.now()-30*86400000)}})
   ]);
-  res.json({tenants,activeTenants,branches,ordersLast30Days:orders,paymentsLast30DaysMinor:payments[0]?.total||0});
+  res.json({tenants,activeTenants,branches,ordersLast30Days:orders,paymentsLast30Days:paymentsCount});
  }catch(e){next(e);}
 });
 platformRouter.get('/tenants',async(req,res,next)=>{
