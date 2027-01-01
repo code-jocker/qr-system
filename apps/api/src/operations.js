@@ -1,0 +1,93 @@
+import { Router } from 'express';
+import crypto from 'node:crypto';
+import { z } from 'zod';
+import { Tenant, Branch, Category, Product, Table, Order, Payment, User } from './models.js';
+import { roles, branchScope } from './auth.js';
+
+export const operationsRouter = Router();
+operationsRouter.use(branchScope);
+
+operationsRouter.get('/overview', roles('MANAGER','KITCHEN','WAITER','CASHIER','PLATFORM_ADMIN'), async (req,res,next) => {
+  try {
+    const scope={tenantId:req.user.tenantId,branchId:req.branchId};
+    const [orders,tables,products,payments]=await Promise.all([
+      Order.find(scope).sort({createdAt:-1}).limit(150).lean(),
+      Table.countDocuments({...scope,active:true}),
+      Product.countDocuments({tenantId:req.user.tenantId,available:true,$or:[{branchId:null},{branchId:req.branchId}]}),
+      Payment.aggregate([{$match:{...scope,createdAt:{$gte:new Date(new Date().setHours(0,0,0,0))}}},{$group:{_id:null,total:{$sum:'$amountMinor'}}}])
+    ]);
+    res.json({orders,tables,products,todayCashMinor:payments[0]?.total||0});
+  } catch(e){next(e);}
+});
+
+operationsRouter.get('/menu', roles('MANAGER'), async(req,res,next)=>{
+  try { const scope={tenantId:req.user.tenantId}; const [categories,products]=await Promise.all([
+    Category.find(scope).sort({sortOrder:1}).lean(),
+    Product.find({...scope,$or:[{branchId:null},{branchId:req.branchId}]}).sort({name:1}).lean()
+  ]); res.json({categories,products}); } catch(e){next(e);}
+});
+operationsRouter.post('/categories', roles('MANAGER'), async(req,res,next)=>{
+  try { const b=z.object({name:z.string().trim().min(2).max(80),sortOrder:z.number().int().optional()}).parse(req.body);
+    res.status(201).json(await Category.create({...b,tenantId:req.user.tenantId,branchId:req.branchId}));
+  } catch(e){next(e);}
+});
+operationsRouter.patch('/categories/:id', roles('MANAGER'), async(req,res,next)=>{
+  try { const b=z.object({name:z.string().trim().min(2).max(80).optional(),active:z.boolean().optional(),sortOrder:z.number().int().optional()}).parse(req.body);
+    const c=await Category.findOneAndUpdate({_id:req.params.id,tenantId:req.user.tenantId},{$set:b},{new:true,runValidators:true});
+    if(!c)return res.status(404).json({error:'Category not found'});res.json(c);
+  } catch(e){next(e);}
+});
+operationsRouter.post('/products', roles('MANAGER'), async(req,res,next)=>{
+  try { const b=z.object({categoryId:z.string(),name:z.string().trim().min(2).max(100),description:z.string().max(500).optional(),priceMinor:z.number().int().min(0),available:z.boolean().optional()}).parse(req.body);
+    const c=await Category.findOne({_id:b.categoryId,tenantId:req.user.tenantId,active:true});if(!c)return res.status(400).json({error:'Choose an active category'});
+    res.status(201).json(await Product.create({...b,tenantId:req.user.tenantId,branchId:req.branchId,currency:(await Tenant.findById(req.user.tenantId).select('currency')).currency}));
+  } catch(e){next(e);}
+});
+operationsRouter.patch('/products/:id', roles('MANAGER'), async(req,res,next)=>{
+  try { const b=z.object({categoryId:z.string().optional(),name:z.string().trim().min(2).max(100).optional(),description:z.string().max(500).optional(),priceMinor:z.number().int().min(0).optional(),available:z.boolean().optional()}).parse(req.body);
+    if(b.categoryId&&!await Category.exists({_id:b.categoryId,tenantId:req.user.tenantId}))return res.status(400).json({error:'Invalid category'});
+    const p=await Product.findOneAndUpdate({_id:req.params.id,tenantId:req.user.tenantId,branchId:req.branchId},{$set:b},{new:true,runValidators:true});
+    if(!p)return res.status(404).json({error:'Product not found'});res.json(p);
+  } catch(e){next(e);}
+});
+operationsRouter.get('/tables', roles('MANAGER','WAITER'), async(req,res,next)=>{
+  try {res.json(await Table.find({tenantId:req.user.tenantId,branchId:req.branchId}).select('-publicToken').sort({label:1}).lean());}catch(e){next(e);}
+});
+operationsRouter.post('/tables', roles('MANAGER'), async(req,res,next)=>{
+  try {const b=z.object({label:z.string().trim().min(1).max(40)}).parse(req.body);
+    const table=await Table.create({tenantId:req.user.tenantId,branchId:req.branchId,label:b.label,publicToken:crypto.randomBytes(24).toString('hex')});
+    res.status(201).json({id:table._id,label:table.label,menuUrl:'/menu/'+(await Tenant.findById(req.user.tenantId).select('slug')).slug+'?table='+table.publicToken});
+  }catch(e){next(e);}
+});
+operationsRouter.patch('/tables/:id', roles('MANAGER'), async(req,res,next)=>{
+  try {const b=z.object({label:z.string().trim().min(1).max(40).optional(),active:z.boolean().optional()}).parse(req.body);
+    const t=await Table.findOneAndUpdate({_id:req.params.id,tenantId:req.user.tenantId,branchId:req.branchId},{$set:b},{new:true});
+    if(!t)return res.status(404).json({error:'Table not found'});res.json({id:t._id,label:t.label,active:t.active});
+  }catch(e){next(e);}
+});
+operationsRouter.post('/orders', roles('WAITER','MANAGER'), async(req,res,next)=>{
+  try {const b=z.object({tableId:z.string().optional(),items:z.array(z.object({productId:z.string(),quantity:z.number().int().min(1).max(50),note:z.string().max(300).optional()})).min(1).max(40)}).parse(req.body);
+    if(b.tableId&&!await Table.exists({_id:b.tableId,tenantId:req.user.tenantId,branchId:req.branchId,active:true}))return res.status(400).json({error:'Invalid table'});
+    const products=await Product.find({tenantId:req.user.tenantId,available:true,_id:{$in:b.items.map(i=>i.productId)},$or:[{branchId:null},{branchId:req.branchId}]});
+    const map=new Map(products.map(p=>[String(p._id),p]));let totalMinor=0;
+    const items=b.items.map(i=>{const p=map.get(i.productId);if(!p)throw Object.assign(new Error('A selected item is unavailable'),{status:400});totalMinor+=p.priceMinor*i.quantity;return {productId:p._id,name:p.name,quantity:i.quantity,unitPriceMinor:p.priceMinor,note:i.note||''};});
+    const order=await Order.create({tenantId:req.user.tenantId,branchId:req.branchId,tableId:b.tableId,orderNumber:'ST-'+crypto.randomBytes(4).toString('hex').toUpperCase(),source:'WAITER',createdBy:req.user._id,items,totalMinor,currency:(await Tenant.findById(req.user.tenantId).select('currency')).currency,trackingToken:crypto.randomBytes(24).toString('hex')});
+    req.app.get('io')?.to('branch:'+req.branchId).emit('order:new',order);res.status(201).json(order);
+  }catch(e){next(e);}
+});
+operationsRouter.get('/staff', roles('MANAGER'), async(req,res,next)=>{
+  try {res.json(await User.find({tenantId:req.user.tenantId,branchIds:req.branchId}).select('name email role active branchIds').lean());}catch(e){next(e);}
+});
+operationsRouter.patch('/staff/:id', roles('MANAGER'), async(req,res,next)=>{
+  try {const b=z.object({role:z.enum(['MANAGER','KITCHEN','WAITER','CASHIER']),active:z.boolean().optional()}).parse(req.body);
+    const u=await User.findOneAndUpdate({_id:req.params.id,tenantId:req.user.tenantId,branchIds:req.branchId},{$set:b},{new:true}).select('name email role active');
+    if(!u)return res.status(404).json({error:'Staff member not found'});res.json(u);
+  }catch(e){next(e);}
+});
+operationsRouter.get('/reports/daily', roles('MANAGER','CASHIER'), async(req,res,next)=>{
+  try {const from=new Date();from.setHours(0,0,0,0);const [orders,payments]=await Promise.all([
+    Order.aggregate([{$match:{tenantId:req.user.tenantId,branchId:req.branchId,createdAt:{$gte:from}}},{$group:{_id:'$status',count:{$sum:1},salesMinor:{$sum:'$totalMinor'}}}]),
+    Payment.aggregate([{$match:{tenantId:req.user.tenantId,branchId:req.branchId,createdAt:{$gte:from}}},{$group:{_id:'$method',count:{$sum:1},amountMinor:{$sum:'$amountMinor'}}}])
+  ]);res.json({date:from.toISOString().slice(0,10),orders,payments});
+  }catch(e){next(e);}
+});
