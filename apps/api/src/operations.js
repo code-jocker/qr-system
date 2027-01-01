@@ -37,7 +37,7 @@ operationsRouter.get('/menu', roles('MANAGER'), async(req,res,next)=>{
 });
 operationsRouter.post('/categories', roles('MANAGER'), async(req,res,next)=>{
   try { const b=z.object({name:z.string().trim().min(2).max(80),sortOrder:z.number().int().optional()}).parse(req.body);
-    res.status(201).json(await Category.create({...b,tenantId:req.user.tenantId,branchId:req.branchId}));
+    const row=await Category.create({...b,tenantId:req.user.tenantId,branchId:req.branchId});try{await AuditLog.create({tenantId:req.user.tenantId,branchId:req.branchId,actorId:req.user._id,actorRole:req.user.role,action:'CATEGORY_CREATED',entityType:'Category',entityId:String(row._id),ip:req.ip})}catch{}res.status(201).json(row);
   } catch(e){next(e);}
 });
 operationsRouter.patch('/categories/:id', roles('MANAGER'), async(req,res,next)=>{
@@ -49,7 +49,7 @@ operationsRouter.patch('/categories/:id', roles('MANAGER'), async(req,res,next)=
 operationsRouter.post('/products', roles('MANAGER'), async(req,res,next)=>{
   try { const b=z.object({categoryId:z.string(),name:z.string().trim().min(2).max(100),description:z.string().max(500).optional(),priceMinor:z.number().int().min(0),available:z.boolean().optional()}).parse(req.body);
     const c=await Category.findOne({_id:b.categoryId,tenantId:req.user.tenantId,active:true,$or:[{branchId:null},{branchId:req.branchId}]});if(!c)return res.status(400).json({error:'Choose an active category'});
-    res.status(201).json(await Product.create({...b,tenantId:req.user.tenantId,branchId:req.branchId,currency:(await Tenant.findById(req.user.tenantId).select('currency')).currency}));
+    const row=await Product.create({...b,tenantId:req.user.tenantId,branchId:req.branchId,currency:(await Tenant.findById(req.user.tenantId).select('currency')).currency});try{await AuditLog.create({tenantId:req.user.tenantId,branchId:req.branchId,actorId:req.user._id,actorRole:req.user.role,action:'PRODUCT_CREATED',entityType:'Product',entityId:String(row._id),details:{priceMinor:row.priceMinor},ip:req.ip})}catch{}res.status(201).json(row);
   } catch(e){next(e);}
 });
 operationsRouter.patch('/products/:id', roles('MANAGER'), async(req,res,next)=>{
@@ -66,7 +66,7 @@ operationsRouter.get('/tables/:id/qr',roles('MANAGER'),async(req,res,next)=>{try
 operationsRouter.post('/tables', roles('MANAGER'), async(req,res,next)=>{
   try {const b=z.object({label:z.string().trim().min(1).max(40)}).parse(req.body);
     const table=await Table.create({tenantId:req.user.tenantId,branchId:req.branchId,label:b.label,publicToken:crypto.randomBytes(24).toString('hex')});
-    res.status(201).json({id:table._id,label:table.label,menuUrl:'/menu/'+(await Tenant.findById(req.user.tenantId).select('slug')).slug+'?table='+table.publicToken+'&branchId='+req.branchId});
+    try{await AuditLog.create({tenantId:req.user.tenantId,branchId:req.branchId,actorId:req.user._id,actorRole:req.user.role,action:'TABLE_CREATED',entityType:'Table',entityId:String(table._id),ip:req.ip})}catch{}res.status(201).json({id:table._id,label:table.label,menuUrl:'/menu/'+(await Tenant.findById(req.user.tenantId).select('slug')).slug+'?table='+table.publicToken+'&branchId='+req.branchId});
   }catch(e){next(e);}
 });
 operationsRouter.patch('/tables/:id', roles('MANAGER'), async(req,res,next)=>{
