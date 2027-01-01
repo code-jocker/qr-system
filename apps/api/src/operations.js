@@ -42,7 +42,7 @@ operationsRouter.post('/categories', roles('MANAGER'), async(req,res,next)=>{
 });
 operationsRouter.patch('/categories/:id', roles('MANAGER'), async(req,res,next)=>{
   try { const b=z.object({name:z.string().trim().min(2).max(80).optional(),active:z.boolean().optional(),sortOrder:z.number().int().optional()}).parse(req.body);
-    const c=await Category.findOneAndUpdate({_id:req.params.id,tenantId:req.user.tenantId},{$set:b},{new:true,runValidators:true});
+    const c=await Category.findOneAndUpdate({_id:req.params.id,tenantId:req.user.tenantId,$or:[{branchId:null},{branchId:req.branchId}]},{$set:b},{new:true,runValidators:true});
     if(!c)return res.status(404).json({error:'Category not found'});res.json(c);
   } catch(e){next(e);}
 });
