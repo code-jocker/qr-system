@@ -52,7 +52,11 @@ This repository is an active MVP, not a production-certified SaaS release. Befor
 
 The Compose file is a single-host deployment baseline, not a complete high-availability setup. Production operations still require TLS, managed backups and restore tests, monitoring/alerting, secret rotation, firewall rules, a replica-set or managed MongoDB deployment for transaction-based extensions, and a tested printer/driver for each location.
 
-## Local print agent\n\nConfigure `PRINT_AGENT_SECRET` in the API environment. On the restaurant computer, configure `PRINT_API_URL`, the same `PRINT_AGENT_SECRET`, `PRINT_BRANCH_ID`, and optionally `PRINT_DEVICE`, `PRINT_COMMAND` (defaults to `lp`) and `PRINT_ARGS_JSON` (JSON array of command arguments). Start it with `npm run start -w @qr-system/print-agent`. The agent claims queued kitchen tickets and reports print success or failure. Install and configure the operating-system printer command on the restaurant computer first; validate the exact printer and paper format before unattended use.\n\n## Commands
+## Local print agent
+
+Configure `PRINT_AGENT_SECRET` in the API environment. On the restaurant computer, configure `PRINT_API_URL`, the same `PRINT_AGENT_SECRET`, `PRINT_BRANCH_ID`, and optionally `PRINT_DEVICE`, `PRINT_COMMAND` (defaults to `lp`) and `PRINT_ARGS_JSON` (JSON array of command arguments). Start it with `npm run start -w @qr-system/print-agent`. The agent claims queued kitchen tickets and reports print success or failure. Install and configure the operating-system printer command on the restaurant computer first; validate the exact printer and paper format before unattended use.
+
+## Commands
 
 - `npm run dev` — API and web development servers.
 - `npm run seed` — create/update demo data.
