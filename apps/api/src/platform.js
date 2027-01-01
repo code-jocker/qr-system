@@ -30,7 +30,7 @@ platformRouter.post('/tenants',async(req,res,next)=>{
 });
 platformRouter.patch('/tenants/:id',async(req,res,next)=>{
  try{
-  const b=z.object({name:z.string().trim().min(2).max(120).optional(),status:z.enum(['ACTIVE','SUSPENDED']).optional(),plan:z.enum(['STARTER','GROWTH','ENTERPRISE']).optional(),currency:z.string().trim().length(3).optional()}).parse(req.body);
+  const b=z.object({name:z.string().trim().min(2).max(120).optional(),status:z.enum(['ACTIVE','SUSPENDED']).optional(),plan:z.enum(['STARTER','GROWTH','ENTERPRISE']).optional(),subscriptionStatus:z.enum(['TRIALING','ACTIVE','PAST_DUE','CANCELLED']).optional(),trialEndsAt:z.coerce.date().nullable().optional(),currentPeriodEnd:z.coerce.date().nullable().optional(),currency:z.string().trim().length(3).optional()}).parse(req.body);
   const t=await Tenant.findByIdAndUpdate(req.params.id,{$set:b},{new:true,runValidators:true});
   if(!t)return res.status(404).json({error:'Tenant not found'});res.json(t);
  }catch(e){next(e);}
