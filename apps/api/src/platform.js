@@ -41,8 +41,8 @@ platformRouter.get('/tenants/:id/branches',async(req,res,next)=>{
 platformRouter.post('/tenants/:id/branches',async(req,res,next)=>{
  try{
   const b=z.object({name:z.string().trim().min(2).max(120),slug:z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(60)}).parse(req.body);
-  if(!await Tenant.exists({_id:req.params.id}))return res.status(404).json({error:'Tenant not found'});
-  const branch=await Branch.create({tenantId:req.params.id,...b,status:'ACTIVE'});res.status(201).json(branch);
+  const tenant=await Tenant.findById(req.params.id);if(!tenant)return res.status(404).json({error:'Tenant not found'});if(tenant.status!=='ACTIVE'||['PAST_DUE','CANCELLED'].includes(tenant.subscriptionStatus))return res.status(403).json({error:'Tenant subscription does not allow new branches'});const limits={STARTER:1,GROWTH:5,ENTERPRISE:1000};const count=await Branch.countDocuments({tenantId:tenant._id});if(count>=(limits[tenant.plan]||1))return res.status(403).json({error:'Branch limit reached for this plan'});if(await Branch.exists({tenantId:tenant._id,slug:b.slug}))return res.status(409).json({error:'Branch slug already exists'});
+  const branch=await Branch.create({tenantId:tenant._id,...b,status:'ACTIVE'});res.status(201).json(branch);
  }catch(e){next(e);}
 });
 platformRouter.patch('/branches/:id',async(req,res,next)=>{
