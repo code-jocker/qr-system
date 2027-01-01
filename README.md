@@ -28,14 +28,16 @@ The seed script's demo passwords are for local development only. Change them bef
 - Tenant-aware login supports a restaurant slug when an email is shared across multiple tenants.
 - Branch-scoped order board, waiter order entry, kitchen item progress and cash recording.
 - Manager category/product management, table creation, staff listing and daily reports.
-- Socket.IO branch rooms for order events.
+- Socket.IO branch rooms for live order events.
+- Branch audit history for operational and cash actions.
+- Print-job queue with a local Node.js agent that polls securely and sends text tickets to a configured OS print command.
 - Multi-tenant MongoDB data model and server-side branch membership checks.
 
 ## Important implementation status
 
 This repository is an active MVP, not a production-certified SaaS release. Before production use, complete and test: automated billing-provider integration and subscription entitlement enforcement, secure staff invitation/password reset, transactional payment and order workflows, audit logging, automated integration tests, rate limiting and abuse controls for public order endpoints, CSP/XSS hardening, QR image generation, print-agent authentication and hardware adapters, backups, monitoring, and deployment secrets. Use MongoDB replica sets if transactions are introduced.
 
-## Commands
+## Local print agent\n\nConfigure `PRINT_AGENT_SECRET` in the API environment. On the restaurant computer, configure `PRINT_API_URL`, the same `PRINT_AGENT_SECRET`, `PRINT_BRANCH_ID`, and optionally `PRINT_DEVICE`, `PRINT_COMMAND` (defaults to `lp`) and `PRINT_ARGS_JSON` (JSON array of command arguments). Start it with `npm run start -w @qr-system/print-agent`. The agent claims queued kitchen tickets and reports print success or failure. Install and configure the operating-system printer command on the restaurant computer first; validate the exact printer and paper format before unattended use.\n\n## Commands
 
 - `npm run dev` — API and web development servers.
 - `npm run seed` — create/update demo data.
