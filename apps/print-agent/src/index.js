@@ -1,0 +1,1 @@
+const keys=['PRINT_API_URL','PRINT_AGENT_ID','PRINT_AGENT_SECRET'];if(keys.some(k=>!process.env[k])){console.log('Print agent scaffold: configure PRINT_API_URL, PRINT_AGENT_ID and PRINT_AGENT_SECRET.');process.exit(0);}console.log('Print agent configured:',process.env.PRINT_AGENT_ID);console.log('Add and test the exact printer adapter before enabling unattended printing.');
