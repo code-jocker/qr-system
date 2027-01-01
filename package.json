@@ -1,0 +1,25 @@
+{
+  "name": "qr-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-tenant QR restaurant ordering and operations platform",
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "apps/print-agent"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "npm run dev -w @qr-system/api",
+    "dev:web": "npm run dev -w @qr-system/web",
+    "dev:print-agent": "npm run dev -w @qr-system/print-agent",
+    "seed": "npm run seed -w @qr-system/api",
+    "test": "npm run test -w @qr-system/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
