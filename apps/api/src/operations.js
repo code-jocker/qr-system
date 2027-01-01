@@ -31,7 +31,7 @@ operationsRouter.get('/catalog', roles('MANAGER','WAITER'), async(req,res,next)=
 });
 operationsRouter.get('/menu', roles('MANAGER'), async(req,res,next)=>{
   try { const scope={tenantId:req.user.tenantId}; const [categories,products]=await Promise.all([
-    Category.find(scope).sort({sortOrder:1}).lean(),
+    Category.find({...scope,$or:[{branchId:null},{branchId:req.branchId}]}).sort({sortOrder:1}).lean(),
     Product.find({...scope,$or:[{branchId:null},{branchId:req.branchId}]}).sort({name:1}).lean()
   ]); res.json({categories,products}); } catch(e){next(e);}
 });
@@ -48,13 +48,13 @@ operationsRouter.patch('/categories/:id', roles('MANAGER'), async(req,res,next)=
 });
 operationsRouter.post('/products', roles('MANAGER'), async(req,res,next)=>{
   try { const b=z.object({categoryId:z.string(),name:z.string().trim().min(2).max(100),description:z.string().max(500).optional(),priceMinor:z.number().int().min(0),available:z.boolean().optional()}).parse(req.body);
-    const c=await Category.findOne({_id:b.categoryId,tenantId:req.user.tenantId,active:true});if(!c)return res.status(400).json({error:'Choose an active category'});
+    const c=await Category.findOne({_id:b.categoryId,tenantId:req.user.tenantId,active:true,$or:[{branchId:null},{branchId:req.branchId}]});if(!c)return res.status(400).json({error:'Choose an active category'});
     res.status(201).json(await Product.create({...b,tenantId:req.user.tenantId,branchId:req.branchId,currency:(await Tenant.findById(req.user.tenantId).select('currency')).currency}));
   } catch(e){next(e);}
 });
 operationsRouter.patch('/products/:id', roles('MANAGER'), async(req,res,next)=>{
   try { const b=z.object({categoryId:z.string().optional(),name:z.string().trim().min(2).max(100).optional(),description:z.string().max(500).optional(),priceMinor:z.number().int().min(0).optional(),available:z.boolean().optional()}).parse(req.body);
-    if(b.categoryId&&!await Category.exists({_id:b.categoryId,tenantId:req.user.tenantId}))return res.status(400).json({error:'Invalid category'});
+    if(b.categoryId&&!await Category.exists({_id:b.categoryId,tenantId:req.user.tenantId,$or:[{branchId:null},{branchId:req.branchId}]}))return res.status(400).json({error:'Invalid category'});
     const p=await Product.findOneAndUpdate({_id:req.params.id,tenantId:req.user.tenantId,branchId:req.branchId},{$set:b},{new:true,runValidators:true});
     if(!p)return res.status(404).json({error:'Product not found'});res.json(p);
   } catch(e){next(e);}
