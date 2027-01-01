@@ -34,7 +34,7 @@ The seed script's demo passwords are for local development only. Change them bef
 - Subscription plan quotas for branch and staff provisioning.
 - Socket.IO branch rooms for live order events.
 - Branch audit history for operational and cash actions.
-- Print-job queue with a local Node.js agent that polls securely and sends text tickets to a configured OS print command.
+- Station-aware print-job queues with a local Node.js agent that polls securely and sends text tickets to a configured OS print command.
 - Multi-tenant MongoDB data model and server-side branch membership checks.
 
 ## Important implementation status
@@ -55,7 +55,7 @@ The Compose file is a single-host deployment baseline, not a complete high-avail
 
 ## Local print agent
 
-Configure `PRINT_AGENT_SECRET` in the API environment. On the restaurant computer, configure `PRINT_API_URL`, the same `PRINT_AGENT_SECRET`, `PRINT_BRANCH_ID`, and optionally `PRINT_DEVICE`, `PRINT_COMMAND` (defaults to `lp`) and `PRINT_ARGS_JSON` (JSON array of command arguments). Start it with `npm run start -w @qr-system/print-agent`. The agent claims queued kitchen tickets and reports print success or failure. Install and configure the operating-system printer command on the restaurant computer first; validate the exact printer and paper format before unattended use.
+Configure `PRINT_AGENT_SECRET` in the API environment. On the restaurant computer, configure `PRINT_API_URL`, the same `PRINT_AGENT_SECRET`, `PRINT_BRANCH_ID`, and optionally `PRINT_KEY` (defaults to `kitchen`; use `bar` or `dessert` for separate stations), `PRINT_DEVICE`, `PRINT_COMMAND` (defaults to `lp`) and `PRINT_ARGS_JSON` (JSON array of command arguments). Start it with `npm run start -w @qr-system/print-agent`. The agent claims queued kitchen tickets and reports print success or failure. Install and configure the operating-system printer command on the restaurant computer first; validate the exact printer and paper format before unattended use.
 
 ## Commands
 
