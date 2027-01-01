@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import {config} from './config.js';
 import { z } from 'zod';
-import { Tenant, Branch, Category, Product, Table, Order, Payment, User, AuditLog } from './models.js';
+import { Tenant, Branch, Category, Product, Table, Order, Payment, User, AuditLog, PrintJob } from './models.js';
 import { roles, branchScope } from './auth.js';
 
 export const operationsRouter = Router();
@@ -81,7 +81,7 @@ operationsRouter.post('/orders', roles('WAITER','MANAGER'), async(req,res,next)=
     const map=new Map(products.map(p=>[String(p._id),p]));let totalMinor=0;
     const items=b.items.map(i=>{const p=map.get(i.productId);if(!p)throw Object.assign(new Error('A selected item is unavailable'),{status:400});totalMinor+=p.priceMinor*i.quantity;return {productId:p._id,name:p.name,quantity:i.quantity,unitPriceMinor:p.priceMinor,note:i.note||''};});
     const order=await Order.create({tenantId:req.user.tenantId,branchId:req.branchId,tableId:b.tableId,orderNumber:'ST-'+crypto.randomBytes(4).toString('hex').toUpperCase(),source:'WAITER',createdBy:req.user._id,items,totalMinor,currency:(await Tenant.findById(req.user.tenantId).select('currency')).currency,trackingToken:crypto.randomBytes(24).toString('hex')});
-    req.app.get('io')?.to('branch:'+req.branchId).emit('order:new',order);res.status(201).json(order);
+    try{await PrintJob.create({tenantId:order.tenantId,branchId:order.branchId,orderId:order._id,payload:{orderNumber:order.orderNumber,source:order.source,items:order.items.map(i=>({name:i.name,quantity:i.quantity,note:i.note||''})),totalMinor:order.totalMinor,currency:order.currency,createdAt:order.createdAt}})}catch(printError){console.error('Unable to queue kitchen ticket:',printError.message)}req.app.get('io')?.to('branch:'+req.branchId).emit('order:new',order);res.status(201).json(order);
   }catch(e){next(e);}
 });
 operationsRouter.get('/staff', roles('MANAGER'), async(req,res,next)=>{
