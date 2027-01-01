@@ -27,7 +27,10 @@ The seed script's demo passwords are for local development only. Change them bef
 - Platform Admin console for tenant lifecycle, branch creation, staff provisioning, platform order visibility and subscription plan/status administration.
 - Tenant-aware login supports a restaurant slug when an email is shared across multiple tenants.
 - Branch-scoped order board, waiter order entry, kitchen item progress and cash recording.
-- Manager category/product management, table creation, staff listing and daily reports.
+- Manager category/product management, table creation with downloadable/printable QR codes, staff listing and daily reports.
+- Customer order tracking page with status refresh.
+- Secure one-time staff invitations with 24-hour expiry.
+- Subscription plan quotas for branch and staff provisioning.
 - Socket.IO branch rooms for live order events.
 - Branch audit history for operational and cash actions.
 - Print-job queue with a local Node.js agent that polls securely and sends text tickets to a configured OS print command.
@@ -35,7 +38,7 @@ The seed script's demo passwords are for local development only. Change them bef
 
 ## Important implementation status
 
-This repository is an active MVP, not a production-certified SaaS release. Before production use, complete and test: automated billing-provider integration and subscription entitlement enforcement, secure staff invitation/password reset, transactional payment and order workflows, audit logging, automated integration tests, rate limiting and abuse controls for public order endpoints, CSP/XSS hardening, QR image generation, print-agent authentication and hardware adapters, backups, monitoring, and deployment secrets. Use MongoDB replica sets if transactions are introduced.
+This repository is an active MVP, not a production-certified SaaS release. Before production use, complete and test: automated billing-provider integration, more granular feature entitlements, secure staff invitation/password reset, transactional payment and order workflows, audit logging, automated integration tests, rate limiting and abuse controls for public order endpoints, CSP/XSS hardening, QR image generation, print-agent authentication and hardware adapters, backups, monitoring, and deployment secrets. Use MongoDB replica sets if transactions are introduced.
 
 ## Local print agent\n\nConfigure `PRINT_AGENT_SECRET` in the API environment. On the restaurant computer, configure `PRINT_API_URL`, the same `PRINT_AGENT_SECRET`, `PRINT_BRANCH_ID`, and optionally `PRINT_DEVICE`, `PRINT_COMMAND` (defaults to `lp`) and `PRINT_ARGS_JSON` (JSON array of command arguments). Start it with `npm run start -w @qr-system/print-agent`. The agent claims queued kitchen tickets and reports print success or failure. Install and configure the operating-system printer command on the restaurant computer first; validate the exact printer and paper format before unattended use.\n\n## Commands
 
