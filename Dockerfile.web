@@ -1,0 +1,12 @@
+FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+COPY apps/api/package*.json apps/api/
+COPY apps/web/package*.json apps/web/
+COPY apps/print-agent/package*.json apps/print-agent/
+RUN npm install
+COPY apps/web apps/web
+RUN npm run build -w @qr-system/web && npm prune --omit=dev
+ENV NODE_ENV=production PORT=8080 API_TARGET=http://api:4000
+EXPOSE 8080
+CMD ["npm","run","start","-w","@qr-system/web"]
