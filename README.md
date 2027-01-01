@@ -55,7 +55,7 @@ The Compose file is a single-host deployment baseline, not a complete high-avail
 
 ## Local print agent
 
-Configure `PRINT_AGENT_SECRET` in the API environment. On the restaurant computer, configure `PRINT_API_URL`, the same `PRINT_AGENT_SECRET`, `PRINT_BRANCH_ID`, and optionally `PRINT_KEY` (defaults to `kitchen`; use `bar` or `dessert` for separate stations), `PRINT_DEVICE`, `PRINT_COMMAND` (defaults to `lp`) and `PRINT_ARGS_JSON` (JSON array of command arguments). Start it with `npm run start -w @qr-system/print-agent`. The agent claims queued kitchen tickets and reports print success or failure. Install and configure the operating-system printer command on the restaurant computer first; validate the exact printer and paper format before unattended use.
+A platform administrator must rotate a branch-specific printer credential from the tenant console and copy the secret when it is shown (it is stored only as a hash and cannot be viewed again). On the restaurant computer, configure `PRINT_API_URL`, that branch's `PRINT_AGENT_SECRET`, `PRINT_BRANCH_ID`, and optionally `PRINT_KEY` (defaults to `kitchen`; use `bar` or `dessert` for separate stations), `PRINT_DEVICE`, `PRINT_COMMAND` (defaults to `lp`) and `PRINT_ARGS_JSON` (JSON array of command arguments). Start it with `npm run start -w @qr-system/print-agent`. The agent claims queued kitchen tickets and reports print success or failure. Install and configure the operating-system printer command on the restaurant computer first; validate the exact printer and paper format before unattended use.
 
 ## Commands
 
