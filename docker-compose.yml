@@ -27,6 +27,11 @@ services:
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
       PLATFORM_ADMIN_EMAIL: ${PLATFORM_ADMIN_EMAIL:-}
       PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-}
+      SEED_TENANT_NAME: ${SEED_TENANT_NAME:-Demo Cafe}
+      SEED_TENANT_SLUG: ${SEED_TENANT_SLUG:-demo-cafe}
+      SEED_BRANCH_NAME: ${SEED_BRANCH_NAME:-Main Branch}
+      SEED_BRANCH_SLUG: ${SEED_BRANCH_SLUG:-main-branch}
+      SEED_CURRENCY: ${SEED_CURRENCY:-RWF}
       MONGODB_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/qr_system?authSource=admin
     depends_on:
       mongo:
