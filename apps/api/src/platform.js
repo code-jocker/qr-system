@@ -45,6 +45,7 @@ platformRouter.post('/tenants/:id/branches',async(req,res,next)=>{
   const branch=await Branch.create({tenantId:tenant._id,...b,status:'ACTIVE'});res.status(201).json(branch);
  }catch(e){next(e);}
 });
+platformRouter.post('/branches/:id/print-agent/rotate-secret',async(req,res,next)=>{try{const branch=await Branch.findOne({_id:req.params.id,status:'ACTIVE'});if(!branch)return res.status(404).json({error:'Active branch not found'});const secret=crypto.randomBytes(32).toString('hex');branch.printAgentSecretHash=crypto.createHash('sha256').update(secret).digest('hex');await branch.save();try{await AuditLog.create({tenantId:branch.tenantId,branchId:branch._id,actorId:req.user._id,actorRole:req.user.role,action:'PRINT_AGENT_SECRET_ROTATED',entityType:'Branch',entityId:String(branch._id),ip:req.ip})}catch(auditError){console.error('Unable to write print agent audit:',auditError.message)}res.json({branchId:branch._id,agentSecret:secret,message:'Copy this secret now. It will not be shown again.'})}catch(e){next(e)}});
 platformRouter.patch('/branches/:id',async(req,res,next)=>{
  try{
   const b=z.object({name:z.string().trim().min(2).max(120).optional(),status:z.enum(['ACTIVE','SUSPENDED']).optional()}).parse(req.body);
