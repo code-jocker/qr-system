@@ -1,8 +1,8 @@
-import {Router} from 'express';
+import {Router} from 'express';import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import {z} from 'zod';
 import {Tenant,Branch,User,Order,Payment} from './models.js';
-import {roles} from './auth.js';
+import {roles} from './auth.js';import {config} from './config.js';
 
 export const platformRouter=Router();
 platformRouter.use(roles('PLATFORM_ADMIN'));
@@ -62,6 +62,7 @@ platformRouter.post('/tenants/:id/staff',async(req,res,next)=>{
   res.status(201).json({id:user._id,name:user.name,email:user.email,role:user.role,branchIds:user.branchIds,active:user.active});
  }catch(e){next(e);}
 });
+platformRouter.post('/tenants/:id/invitations',async(req,res,next)=>{try{const b=z.object({branchId:z.string(),name:z.string().trim().min(2).max(100),email:z.string().email(),role:z.enum(['MANAGER','KITCHEN','WAITER','CASHIER'])}).parse(req.body);const tenant=await Tenant.findOne({_id:req.params.id,status:'ACTIVE'});if(!tenant)return res.status(404).json({error:'Active tenant not found'});const branch=await Branch.findOne({_id:b.branchId,tenantId:tenant._id,status:'ACTIVE'});if(!branch)return res.status(400).json({error:'Branch does not belong to this tenant'});const email=b.email.toLowerCase();if(await User.exists({tenantId:tenant._id,email}))return res.status(409).json({error:'Email already belongs to a staff account'});const token=crypto.randomBytes(32).toString('hex');await StaffInvite.create({tenantId:tenant._id,branchId:branch._id,email,role:b.role,tokenHash:crypto.createHash('sha256').update(token).digest('hex'),expiresAt:new Date(Date.now()+24*60*60*1000),createdBy:req.user._id});await AuditLog.create({tenantId:tenant._id,branchId:branch._id,actorId:req.user._id,actorRole:req.user.role,action:'STAFF_INVITE_CREATED',entityType:'StaffInvite',details:{email,role:b.role},ip:req.ip});res.status(201).json({email,role:b.role,expiresAt:new Date(Date.now()+24*60*60*1000),invitationUrl:new URL('/accept-invite/'+token,config.webOrigin).toString()})}catch(e){next(e)}});
 platformRouter.get('/orders',async(req,res,next)=>{
  try{const limit=Math.min(Math.max(Number(req.query.limit)||100,1),250);const rows=await Order.find().sort({createdAt:-1}).limit(limit).select('-trackingToken').lean();res.json(rows);}catch(e){next(e);}
 });
