@@ -1,14 +1,160 @@
-import './style.css';
-import { operationsDashboard } from './operations-dashboard.js';
-import { platformDashboard } from './platform-dashboard.js';
-const app=document.querySelector('#app');let token=localStorage.getItem('qr-token'),user=null,branchId=null,cart=[];
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=n=>new Intl.NumberFormat('en-RW',{style:'currency',currency:'RWF',maximumFractionDigits:0}).format((n||0)/100);
-async function api(path,opts={}){const r=await fetch('/api'+path,{...opts,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d}
-function login(){app.innerHTML='<main class="min-h-screen grid md:grid-cols-2"><section class="hidden md:flex bg-emerald-950 text-white p-12 flex-col justify-between"><b class="tracking-widest">QR SYSTEM / RESTAURANT OS</b><div><p class="text-emerald-300 font-bold">ONE WORKSPACE. EVERY SERVICE.</p><h1 class="text-6xl font-extrabold mt-4">Make every<br>table work<br>smarter.</h1><p class="mt-5 text-emerald-100">Orders, kitchen, service and cash operations in one place.</p></div><small>Cloud-first restaurant operations</small></section><section class="flex items-center justify-center p-6"><form id="login" class="panel p-8 w-full max-w-md"><p class="text-emerald-700 font-bold text-xs tracking-widest">QR SYSTEM</p><h2 class="text-3xl font-bold mt-4">Welcome back</h2><p class="text-slate-500 mt-2 mb-8">Sign in to your workspace.</p><label class="text-sm font-bold">Email</label><input class="field my-2" name="email" type="email" required><label class="text-sm font-bold">Restaurant code <span class="font-normal text-slate-400">(optional)</span></label><input class="field my-2" name="tenantSlug" placeholder="restaurant-url-slug"><label class="text-sm font-bold">Password</label><input class="field my-2" name="password" type="password" required><p id="error" class="text-red-600 text-sm my-2"></p><button class="btn primary w-full mt-3">Sign in</button><p class="text-xs text-slate-400 mt-5">Use your restaurant email and workspace code</p></form></section></main>';
-document.querySelector('#login').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{const d=await api('/auth/login',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password'),tenantSlug:f.get('tenantSlug')||undefined})});token=d.token;localStorage.setItem('qr-token',token);user=d.user;branchId=user.branchIds?.[0];await dashboard()}catch(err){document.querySelector('#error').textContent=err.message}}}
-async function dashboard(){try{const logout=()=>{localStorage.removeItem('qr-token');token=null;user=null;login()};if(user.role==='PLATFORM_ADMIN')return await platformDashboard({api,app,user,logout});await operationsDashboard({api,app,user,branchId,money,logout,token})}catch(e){app.innerHTML='<p class="p-8 text-red-600">'+e.message+'</p>'}}
-async function menu(slug){app.innerHTML='<main class="max-w-5xl mx-auto p-6"><p class="text-emerald-700 font-bold tracking-widest">QR SYSTEM MENU</p><div id="content" class="mt-8">Loading menu…</div></main>';try{const branchParam=new URLSearchParams(location.search).get('branchId');const d=await api('/public/menu/'+encodeURIComponent(slug)+(branchParam?'?branchId='+encodeURIComponent(branchParam):''));const el=document.querySelector('#content');el.innerHTML='<h1 class="text-4xl font-extrabold">'+esc(d.restaurant.name)+'</h1><p class="text-slate-500 mt-2">'+esc(d.branch.name)+' · Freshly prepared</p><div class="grid md:grid-cols-[1fr_300px] gap-8 mt-8"><div>'+d.categories.map(c=>'<section class="mb-8"><h2 class="font-bold text-xl mb-3">'+esc(c.name)+'</h2><div class="grid sm:grid-cols-2 gap-3">'+d.products.filter(p=>p.categoryId===c._id).map(p=>'<article class="panel p-4"><b>'+esc(p.name)+'</b><p class="text-sm text-slate-500">'+(esc(p.description||''))+'</p><div class="flex justify-between mt-4"><b>'+money(p.priceMinor)+'</b><button class="btn primary add" data-id="'+p._id+'">Add +</button></div></article>').join('')+'</div></section>').join('')+'</div><aside class="panel p-5 h-fit"><h2 class="font-bold text-xl">Your order</h2><div id="lines" class="py-4 text-sm">Cart is empty.</div><b>Total <span id="total" class="float-right">'+money(0)+'</span></b><button id="checkout" class="btn primary w-full mt-5">Place order</button><p id="message" class="text-xs mt-3"></p></aside></div>';document.querySelectorAll('.add').forEach(b=>b.onclick=()=>{const p=d.products.find(x=>x._id===b.dataset.id),old=cart.find(x=>x.productId===p._id);if(old)old.quantity++;else cart.push({productId:p._id,name:esc(p.name),priceMinor:p.priceMinor,quantity:1});draw()});function draw(){document.querySelector('#lines').innerHTML=cart.map(x=>x.quantity+'× '+esc(x.name)+' — '+money(x.priceMinor*x.quantity)).join('<br>')||'Cart is empty.';document.querySelector('#total').textContent=money(cart.reduce((a,x)=>a+x.priceMinor*x.quantity,0))}document.querySelector('#checkout').onclick=async()=>{try{const o=await api('/public/orders',{method:'POST',body:JSON.stringify({slug,branchId:d.branch.id,tableToken:new URLSearchParams(location.search).get('table')||undefined,items:cart.map(x=>({productId:x.productId,quantity:x.quantity}))})});cart=[];draw();document.querySelector('#message').innerHTML='Order '+esc(o.orderNumber)+' placed. <a class="underline text-emerald-700" href="/track/'+encodeURIComponent(o.trackingToken)+'">Track your order</a>';}catch(e){document.querySelector('#message').textContent=e.message}}}catch(e){document.querySelector('#content').textContent=e.message}}
-async function acceptInvite(inviteToken){app.innerHTML='<main class="min-h-screen flex items-center justify-center p-6"><form id="accept-invite" class="panel p-8 w-full max-w-md"><p class="text-emerald-700 font-bold">QR SYSTEM</p><h1 class="text-3xl font-bold mt-3">Set up your staff account</h1><label class="block text-sm font-bold mt-6">Your name</label><input class="field mt-2" name="name" required minlength="2"><label class="block text-sm font-bold mt-4">Create a password</label><input class="field mt-2" name="password" type="password" minlength="12" required><p class="text-xs text-slate-500 mt-2">Use at least 12 characters.</p><p id="invite-error" class="text-sm text-red-600 mt-3"></p><button class="btn primary w-full mt-4">Create account</button></form></main>';document.querySelector('#accept-invite').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{await api('/public/invitations/'+encodeURIComponent(inviteToken)+'/accept',{method:'POST',body:JSON.stringify({name:f.get('name'),password:f.get('password')})});app.innerHTML='<main class="max-w-md mx-auto p-8"><h1 class="text-2xl font-bold">Account created</h1><p class="mt-3">Your account is ready. Sign in using your email and restaurant code.</p><button class="btn primary mt-5" id="signin">Go to sign in</button></main>';document.querySelector('#signin').onclick=login}catch(err){document.querySelector('#invite-error').textContent=err.message}}}
-async function track(tokenValue){app.innerHTML='<main class="max-w-xl mx-auto p-6"><a href="/" class="text-emerald-700">← Back</a><h1 class="text-3xl font-bold mt-6">Track your order</h1><div id="tracking" class="panel p-5 mt-5">Loading order…</div></main>';async function refresh(){try{const o=await api('/public/orders/'+encodeURIComponent(tokenValue));document.querySelector('#tracking').innerHTML='<p class="text-sm text-slate-500">Order '+esc(o.orderNumber)+'</p><h2 class="text-2xl font-bold mt-2">'+esc(o.status)+'</h2><div class="divide-y mt-4">'+o.items.map(i=>'<div class="py-3 flex justify-between"><span>'+i.quantity+'× '+esc(i.name)+'</span><b>'+esc(i.status)+'</b></div>').join('')+'</div><p class="mt-4 font-bold">Total: '+money(o.totalMinor)+'</p><p class="text-xs text-slate-400 mt-3">Updates every 8 seconds while this page is open.</p>'}catch(e){document.querySelector('#tracking').textContent=e.message}}await refresh();const timer=setInterval(()=>{if(!document.querySelector('#tracking'))clearInterval(timer);else refresh()},8000)}
-if(location.pathname.startsWith('/accept-invite/'))acceptInvite(location.pathname.split('/')[2]);else if(location.pathname.startsWith('/track/'))track(location.pathname.split('/')[2]);else if(location.pathname.startsWith('/menu/'))menu(location.pathname.split('/')[2]);else if(token){api('/auth/me').then(d=>{user=d.user;branchId=user.branchIds?.[0];if(user.role!=='PLATFORM_ADMIN'&&!branchId)throw Error();dashboard()}).catch(login)}else login();
+import './styles/app.css';
+import { store } from './lib/store.js';
+import { defineRoutes, startRouter } from './lib/router.js';
+import { homeForRole } from './lib/format.js';
+
+import loginPage from './pages/auth/login.js';
+import invitePage from './pages/auth/invite.js';
+import menuPage from './pages/customer/menu.js';
+import trackPage from './pages/customer/track.js';
+import waiterFloorPage from './pages/waiter/floor.js';
+import kitchenDisplayPage from './pages/kitchen/display.js';
+import cashierPosPage from './pages/cashier/pos.js';
+
+import managerOverviewPage from './pages/manager/overview.js';
+import managerOrdersPage from './pages/manager/orders.js';
+import managerPaymentsPage from './pages/manager/payments.js';
+import managerReportsPage from './pages/manager/reports.js';
+import managerPrintingPage from './pages/manager/printing.js';
+import managerMenuPage from './pages/manager/menu.js';
+import managerTablesPage from './pages/manager/tables.js';
+import managerStaffPage from './pages/manager/staff.js';
+import managerBranchesPage from './pages/manager/branches.js';
+import managerSettingsPage from './pages/manager/settings.js';
+import managerAuditPage from './pages/manager/audit.js';
+
+import adminOverviewPage from './pages/admin/overview.js';
+import adminTenantsPage from './pages/admin/tenants.js';
+import adminBranchesPage from './pages/admin/branches.js';
+import adminUsersPage from './pages/admin/users.js';
+import adminPlansPage from './pages/admin/plans.js';
+import adminAuditPage from './pages/admin/audit.js';
+
+const MANAGER_SECTIONS = {
+  orders: { title: 'Orders', page: managerOrdersPage },
+  payments: { title: 'Payments & cash', page: managerPaymentsPage },
+  reports: { title: 'Reports', page: managerReportsPage },
+  printing: { title: 'Printing', page: managerPrintingPage },
+  menu: { title: 'Menu', page: managerMenuPage },
+  tables: { title: 'Tables & QR', page: managerTablesPage },
+  staff: { title: 'Staff', page: managerStaffPage },
+  branches: { title: 'Branches', page: managerBranchesPage },
+  settings: { title: 'Settings', page: managerSettingsPage },
+  audit: { title: 'Audit logs', page: managerAuditPage },
+};
+
+const ADMIN_SECTIONS = {
+  tenants: { title: 'Restaurants', page: adminTenantsPage },
+  branches: { title: 'Branches', page: adminBranchesPage },
+  users: { title: 'Users', page: adminUsersPage },
+  plans: { title: 'Plans & billing', page: adminPlansPage },
+  audit: { title: 'Audit logs', page: adminAuditPage },
+};
+
+function managerSectionPage(ctx) {
+  const entry = MANAGER_SECTIONS[ctx.params.section];
+  if (!entry) {
+    ctx.navigate('/manager', { replace: true });
+    return undefined;
+  }
+  document.title = `${entry.title} · RESTROFLOW`;
+  return entry.page(ctx);
+}
+
+function adminSectionPage(ctx) {
+  const entry = ADMIN_SECTIONS[ctx.params.section];
+  if (!entry) {
+    ctx.navigate('/admin', { replace: true });
+    return undefined;
+  }
+  document.title = `${entry.title} · RESTROFLOW`;
+  return entry.page(ctx);
+}
+
+store.init();
+
+defineRoutes([
+  {
+    path: '/',
+    redirect: () => (store.isAuthenticated() ? homeForRole(store.user.role) : '/login'),
+  },
+  {
+    path: '/login',
+    layout: 'blank',
+    guestOnly: true,
+    title: 'Sign in',
+    page: loginPage,
+  },
+  {
+    path: '/invite/:token',
+    layout: 'blank',
+    auth: false,
+    title: 'Accept invitation',
+    page: invitePage,
+  },
+  {
+    path: '/m/:qrCode',
+    layout: 'blank',
+    auth: false,
+    title: 'Menu',
+    page: menuPage,
+  },
+  {
+    path: '/track/:publicToken',
+    layout: 'blank',
+    auth: false,
+    title: 'Order status',
+    page: trackPage,
+  },
+  {
+    path: '/waiter',
+    layout: 'app',
+    roles: ['waiter', 'manager'],
+    title: 'Floor & orders',
+    page: waiterFloorPage,
+  },
+  {
+    path: '/kitchen',
+    layout: 'app',
+    roles: ['kitchen', 'manager'],
+    title: 'Kitchen display',
+    page: kitchenDisplayPage,
+  },
+  {
+    path: '/cashier',
+    layout: 'app',
+    roles: ['cashier', 'manager'],
+    title: 'POS & cash',
+    page: cashierPosPage,
+  },
+  {
+    path: '/manager',
+    layout: 'app',
+    roles: ['manager'],
+    title: 'Overview',
+    page: managerOverviewPage,
+  },
+  {
+    path: '/manager/:section',
+    layout: 'app',
+    roles: ['manager'],
+    title: 'Manager',
+    page: managerSectionPage,
+  },
+  {
+    path: '/admin',
+    layout: 'platform',
+    roles: ['platform_admin'],
+    title: 'Platform overview',
+    page: adminOverviewPage,
+  },
+  {
+    path: '/admin/:section',
+    layout: 'platform',
+    roles: ['platform_admin'],
+    title: 'Platform Console',
+    page: adminSectionPage,
+  },
+]);
+
+startRouter();

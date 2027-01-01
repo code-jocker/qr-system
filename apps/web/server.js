@@ -1,4 +1,27 @@
-import {createServer} from 'node:http';import express from 'express';import path from 'node:path';import {fileURLToPath} from 'node:url';import {createProxyMiddleware} from 'http-proxy-middleware';
-const here=path.dirname(fileURLToPath(import.meta.url));const app=express();const apiTarget=process.env.API_TARGET||'http://127.0.0.1:4000';
-app.use(createProxyMiddleware({pathFilter:['/api','/socket.io'],target:apiTarget,changeOrigin:true,ws:true}));app.use(express.static(path.join(here,'dist'),{index:false}));app.get('*',(req,res)=>res.sendFile(path.join(here,'dist/index.html')));
-const server=createServer(app);server.listen(Number(process.env.PORT||8080),()=>console.log('QR System web server ready; API proxy:',apiTarget));
+import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createProxyMiddleware } from 'http-proxy-middleware';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const distDir = path.resolve(here, 'dist');
+const port = Number(process.env.WEB_PORT || 3000);
+const apiTarget = process.env.API_URL || 'http://localhost:4000';
+
+const app = express();
+app.disable('x-powered-by');
+
+const proxy = createProxyMiddleware({ target: apiTarget, changeOrigin: true, ws: true });
+app.use('/api', proxy);
+app.use('/uploads', proxy);
+app.use('/socket.io', proxy);
+
+app.use(express.static(distDir, { index: false, maxAge: '1h' }));
+
+app.get('*', (_req, res) => {
+  res.sendFile(path.join(distDir, 'index.html'));
+});
+
+app.listen(port, () => {
+  console.log(`[web] RESTROFLOW web app listening on http://localhost:${port} (API: ${apiTarget})`);
+});

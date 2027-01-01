@@ -1,24 +1,28 @@
 {
-  "name": "qr-system",
+  "name": "restroflow",
   "version": "1.0.0",
   "private": true,
-  "description": "Multi-tenant QR restaurant ordering and operations platform",
+  "description": "RESTROFLOW - multi-tenant restaurant QR ordering and management SaaS",
   "workspaces": [
     "apps/api",
     "apps/web",
-    "apps/print-agent"
+    "apps/print-agent",
+    "packages/shared"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "dev": "concurrently \"npm run dev -w @qr-system/api\" \"npm run dev -w @qr-system/web\"",
-    "dev:api": "npm run dev -w @qr-system/api",
-    "dev:web": "npm run dev -w @qr-system/web",
-    "dev:print-agent": "npm run dev -w @qr-system/print-agent",
-    "seed": "npm run seed -w @qr-system/api",
-    "test": "npm run test -w @qr-system/api",
-    "check": "find apps -type f -name '*.js' -print0 | xargs -0 -n1 node --check"
+    "dev": "concurrently -n api,web -c cyan,green \"npm run dev -w @restroflow/api\" \"npm run dev -w @restroflow/web\"",
+    "dev:api": "npm run dev -w @restroflow/api",
+    "dev:web": "npm run dev -w @restroflow/web",
+    "dev:print-agent": "npm run dev -w @restroflow/print-agent",
+    "seed": "npm run seed -w @restroflow/api",
+    "test": "npm run test -w @restroflow/api",
+    "build": "npm run build -w @restroflow/web",
+    "start": "npm run start -w @restroflow/api",
+    "start:web": "npm run start -w @restroflow/web",
+    "check": "node scripts/check-syntax.js"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
