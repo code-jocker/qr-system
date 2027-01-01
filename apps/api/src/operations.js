@@ -66,7 +66,7 @@ operationsRouter.get('/tables/:id/qr',roles('MANAGER'),async(req,res,next)=>{try
 operationsRouter.post('/tables', roles('MANAGER'), async(req,res,next)=>{
   try {const b=z.object({label:z.string().trim().min(1).max(40)}).parse(req.body);
     const table=await Table.create({tenantId:req.user.tenantId,branchId:req.branchId,label:b.label,publicToken:crypto.randomBytes(24).toString('hex')});
-    res.status(201).json({id:table._id,label:table.label,menuUrl:'/menu/'+(await Tenant.findById(req.user.tenantId).select('slug')).slug+'?table='+table.publicToken});
+    res.status(201).json({id:table._id,label:table.label,menuUrl:'/menu/'+(await Tenant.findById(req.user.tenantId).select('slug')).slug+'?table='+table.publicToken+'&branchId='+req.branchId});
   }catch(e){next(e);}
 });
 operationsRouter.patch('/tables/:id', roles('MANAGER'), async(req,res,next)=>{
