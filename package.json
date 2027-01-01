@@ -12,7 +12,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
+    "dev": "concurrently \"npm run dev -w @qr-system/api\" \"npm run dev -w @qr-system/web\"",
     "dev:api": "npm run dev -w @qr-system/api",
     "dev:web": "npm run dev -w @qr-system/web",
     "dev:print-agent": "npm run dev -w @qr-system/print-agent",
