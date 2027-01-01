@@ -1,7 +1,8 @@
 import mongoose from 'mongoose';import bcrypt from 'bcryptjs';import crypto from 'node:crypto';import {config} from './config.js';import {Tenant,Branch,User,Category,Product,Table} from './models.js';
 await mongoose.connect(config.mongoUri);
-const tenant=await Tenant.findOneAndUpdate({slug:'demo-cafe'},{$set:{name:'Demo Cafe',currency:'RWF',status:'ACTIVE'}},{upsert:true,new:true});
-const branch=await Branch.findOneAndUpdate({tenantId:tenant._id,slug:'main-branch'},{$set:{name:'Main Branch',status:'ACTIVE'}},{upsert:true,new:true});
+const tenantSlug=process.env.SEED_TENANT_SLUG||'demo-cafe',tenantName=process.env.SEED_TENANT_NAME||'Demo Cafe',branchSlug=process.env.SEED_BRANCH_SLUG||'main-branch',branchName=process.env.SEED_BRANCH_NAME||'Main Branch';
+const tenant=await Tenant.findOneAndUpdate({slug:tenantSlug},{$set:{name:tenantName,currency:process.env.SEED_CURRENCY||'RWF',status:'ACTIVE'}},{upsert:true,new:true});
+const branch=await Branch.findOneAndUpdate({tenantId:tenant._id,slug:branchSlug},{$set:{name:branchName,status:'ACTIVE'}},{upsert:true,new:true});
 const email=process.env.DEMO_EMAIL||'admin@example.com',password=process.env.DEMO_PASSWORD||'ChangeMe123!';if(process.env.NODE_ENV==='production'&&(!process.env.DEMO_EMAIL||!process.env.DEMO_PASSWORD||password==='ChangeMe123!'))throw new Error('Set unique DEMO_EMAIL and DEMO_PASSWORD before production bootstrap');
 await User.findOneAndUpdate({tenantId:tenant._id,email},{$set:{name:'Demo Manager',passwordHash:await bcrypt.hash(password,12),role:'MANAGER',branchIds:[branch._id],active:true}},{upsert:true,new:true});
 const platformEmail=process.env.PLATFORM_ADMIN_EMAIL,platformPassword=process.env.PLATFORM_ADMIN_PASSWORD;if(platformEmail&&platformPassword){if(platformPassword.length<12)throw new Error('PLATFORM_ADMIN_PASSWORD must be at least 12 characters');await User.findOneAndUpdate({tenantId:null,email:platformEmail.toLowerCase()},{$set:{name:'Platform Administrator',passwordHash:await bcrypt.hash(platformPassword,12),role:'PLATFORM_ADMIN',branchIds:[],active:true}},{upsert:true,new:true});console.log('Platform admin seeded:',platformEmail)}
