@@ -9,6 +9,7 @@ import { roles, branchScope } from './auth.js';
 export const operationsRouter = Router();
 operationsRouter.use(branchScope);
 
+operationsRouter.get('/branches',roles('MANAGER','KITCHEN','WAITER','CASHIER'),async(req,res,next)=>{try{res.json(await Branch.find({_id:{$in:req.user.branchIds},tenantId:req.user.tenantId,status:'ACTIVE'}).select('name slug').sort({name:1}).lean())}catch(e){next(e)}});
 operationsRouter.get('/overview', roles('MANAGER','KITCHEN','WAITER','CASHIER','PLATFORM_ADMIN'), async (req,res,next) => {
   try {
     const scope={tenantId:req.user.tenantId,branchId:req.branchId};
