@@ -27,6 +27,7 @@ The seed script's demo passwords are for local development only. Change them bef
 - Platform Admin console for tenant lifecycle, branch creation, staff provisioning, platform order visibility and subscription plan/status administration.
 - Tenant-aware login supports a restaurant slug when an email is shared across multiple tenants.
 - Branch-scoped order board, waiter order entry, kitchen item progress and cash recording.
+- Cash drawer sessions with opening float, payment-linked expected balance, closing count and variance reconciliation.
 - Manager category/product management, table creation with downloadable/printable QR codes, staff listing and daily reports.
 - Customer order tracking page with status refresh.
 - Secure one-time staff invitations with 24-hour expiry.
