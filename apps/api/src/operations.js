@@ -20,6 +20,12 @@ operationsRouter.get('/overview', roles('MANAGER','KITCHEN','WAITER','CASHIER','
   } catch(e){next(e);}
 });
 
+operationsRouter.get('/catalog', roles('MANAGER','WAITER'), async(req,res,next)=>{
+  try {const [products,tables]=await Promise.all([
+    Product.find({tenantId:req.user.tenantId,available:true,$or:[{branchId:null},{branchId:req.branchId}]}).select('name priceMinor').sort({name:1}).lean(),
+    Table.find({tenantId:req.user.tenantId,branchId:req.branchId,active:true}).select('label').sort({label:1}).lean()
+  ]);res.json({products,tables});}catch(e){next(e);}
+});
 operationsRouter.get('/menu', roles('MANAGER'), async(req,res,next)=>{
   try { const scope={tenantId:req.user.tenantId}; const [categories,products]=await Promise.all([
     Category.find(scope).sort({sortOrder:1}).lean(),
