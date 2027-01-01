@@ -45,7 +45,7 @@ This repository is an active MVP, not a production-certified SaaS release. Befor
 
 1. Copy `.env.example` to `.env` and set unique, long `JWT_SECRET`, `MONGO_ROOT_PASSWORD`, and `PRINT_AGENT_SECRET` values. Keep `.env` private.
 2. Set `WEB_ORIGIN` to the public HTTPS origin that customers and staff will use.
-3. For first-time production bootstrap, set `DEMO_EMAIL` and a unique `DEMO_PASSWORD` in `.env`; optionally set `PLATFORM_ADMIN_EMAIL` and `PLATFORM_ADMIN_PASSWORD` (at least 12 characters) to create the platform administrator. The seed command does not create sample kitchen/waiter/cashier accounts in production.
+3. For first-time production bootstrap, set `SEED_TENANT_NAME`, `SEED_TENANT_SLUG`, `SEED_BRANCH_NAME`, `SEED_BRANCH_SLUG`, `DEMO_EMAIL` and a unique `DEMO_PASSWORD` in `.env`; optionally set `PLATFORM_ADMIN_EMAIL` and `PLATFORM_ADMIN_PASSWORD` (at least 12 characters) to create the platform administrator. The seed command does not create sample kitchen/waiter/cashier accounts in production.
 4. Run `docker compose up --build -d` from the repository root.
 5. Run `docker compose exec api npm run seed -w @qr-system/api` once to create the first tenant, branch and manager, plus the optional platform administrator.
 6. Put a TLS-enabled reverse proxy or managed HTTPS load balancer in front of port `8080`. Do not expose MongoDB publicly.
