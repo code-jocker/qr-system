@@ -33,7 +33,7 @@ export function createApp() {
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || origin === env.webOrigin) return callback(null, true);
+        if (!origin || env.webOrigins.includes(origin.replace(/\/$/, ''))) return callback(null, true);
         return callback(null, false);
       },
     }),
