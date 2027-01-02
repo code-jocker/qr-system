@@ -1,6 +1,8 @@
 import { io } from 'socket.io-client';
 import { store } from './store.js';
 
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || undefined;
+
 let socket = null;
 let socketAuthKey = null;
 
@@ -20,7 +22,7 @@ export function getSocket() {
     socket = null;
   }
   socketAuthKey = key;
-  socket = io({
+  socket = io(SOCKET_URL, {
     path: '/socket.io',
     transports: ['websocket', 'polling'],
     auth: store.token ? { token: store.token } : {},
