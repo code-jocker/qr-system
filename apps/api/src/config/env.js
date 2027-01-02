@@ -9,6 +9,7 @@ dotenv.config({ path: path.resolve(REPO_ROOT, '.env') });
 dotenv.config({ path: path.resolve(REPO_ROOT, 'apps/api/.env') });
 
 const trimmed = (value, fallback = '') => (value === undefined || value === null || value === '' ? fallback : String(value).trim());
+const origins = (value) => trimmed(value).split(',').map((origin) => origin.trim().replace(/\/$/, '')).filter(Boolean);
 
 export const env = {
   nodeEnv: trimmed(process.env.NODE_ENV, 'development'),
@@ -23,7 +24,7 @@ export const env = {
   testMongoUri: trimmed(process.env.TEST_MONGODB_URI),
   jwtSecret: trimmed(process.env.JWT_SECRET),
   jwtExpiresIn: trimmed(process.env.JWT_EXPIRES_IN, '12h'),
-  webOrigin: trimmed(process.env.WEB_ORIGIN, 'http://localhost:5173').replace(/\/$/, ''),
+  webOrigins: origins(process.env.WEB_ORIGIN || 'http://localhost:5173'),
   publicWebOrigin: trimmed(process.env.PUBLIC_WEB_ORIGIN, trimmed(process.env.WEB_ORIGIN, 'http://localhost:5173')).replace(/\/$/, ''),
   uploadDir: path.resolve(REPO_ROOT, 'apps/api/uploads'),
   demo: {
