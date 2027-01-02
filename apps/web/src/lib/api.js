@@ -10,6 +10,8 @@ export class ApiError extends Error {
   }
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
 function buildQuery(query) {
   if (!query) return '';
   const params = new URLSearchParams();
@@ -22,7 +24,7 @@ function buildQuery(query) {
 }
 
 export async function api(path, { method = 'GET', body, query, formData, headers = {}, signal, auth = true, raw = false } = {}) {
-  const url = `/api${path}${buildQuery(query)}`;
+  const url = `${API_BASE_URL}/api${path}${buildQuery(query)}`;
   const finalHeaders = { Accept: 'application/json', ...headers };
   if (auth && store.token) finalHeaders.Authorization = `Bearer ${store.token}`;
   if (auth && store.branchId && store.scope === 'staff') finalHeaders['x-branch-id'] = store.branchId;
