@@ -6,7 +6,7 @@ import { setIo } from '../services/realtime.js';
 
 export function setupSockets(httpServer) {
   const io = new Server(httpServer, {
-    cors: { origin: env.webOrigin, methods: ['GET', 'POST'] },
+    cors: { origin: env.webOrigins, methods: ['GET', 'POST'] },
   });
   setIo(io);
 
@@ -54,7 +54,7 @@ export function setupSockets(httpServer) {
     socket.on('track:join', async (payload = {}, ack) => {
       try {
         const token = typeof payload?.token === 'string' ? payload.token : '';
-        if (!/^[a-f\d]{24,64}$/i.test(token)) return;
+        if (!/^[a-f\\d]{24,64}$/i.test(token)) return;
         const order = await Order.findOne({ publicToken: token }).select('publicToken');
         if (!order) return;
         socket.join(`track:${order.publicToken}`);
